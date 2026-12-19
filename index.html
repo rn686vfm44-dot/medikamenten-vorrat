@@ -14,7 +14,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--panel2:#1c2940;--text:#f3f6fb;--muted:#a9b5c8;--accent:#78d6b2;--green:#57d69a;--orange:#ffc66d;--red:#ff8585;--line:#2c3a50}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a2b 0,#0b1220 360px);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom))}
 main{max-width:760px;margin:0 auto}.top{padding:24px 2px 18px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.top h1{font-size:30px;line-height:1.1;margin:8px 0}.top p{color:var(--muted);margin:8px 0 0;line-height:1.45}
-.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 18px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.tile strong{display:block;font-size:25px}.tile span{color:var(--muted);font-size:12px}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 18px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.tile strong{display:block;font-size:25px}.tile strong.soonest-value{font-size:15px;line-height:1.35;overflow-wrap:anywhere}.tile span{color:var(--muted);font-size:12px}
 h2{font-size:18px;margin:22px 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}.medhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.medname{font-size:18px;font-weight:750}.sub{color:var(--muted);font-size:13px;margin-top:5px}.remaining{font-size:25px;font-weight:800;white-space:nowrap}.remaining small{font-size:12px;color:var(--muted);font-weight:500}
 .statusline{display:flex;align-items:center;gap:8px;margin-top:13px;font-size:13px;font-weight:700}.lamp{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}.green .lamp{background:var(--green);box-shadow:0 0 10px #57d69a66}.orange .lamp{background:var(--orange);box-shadow:0 0 10px #ffc66d66}.red .lamp{background:var(--red);box-shadow:0 0 10px #ff858566}.green .statusline{color:var(--green)}.orange .statusline{color:var(--orange)}.red .statusline{color:var(--red)}
 .bar{height:7px;background:#29364b;border-radius:20px;overflow:hidden;margin:12px 0 9px}.bar>i{display:block;height:100%;border-radius:20px}.bar.green>i{background:var(--green)}.bar.orange>i{background:var(--orange)}.bar.red>i{background:var(--red)}
@@ -110,7 +110,9 @@ function render(){
  $('count').textContent=meds.length;
  $('critical').textContent=meds.filter(m=>calc(m).color==='red').length;
  const sorted=meds.map(m=>({m,...calc(m)})).sort((a,b)=>a.days-b.days);
- $('soonest').textContent=sorted.length&&Number.isFinite(sorted[0].days)?(sorted[0].days===0?'Heute':`${sorted[0].days} T.`):'–';
+ const next=sorted.find(x=>Number.isFinite(x.days)&&x.end);
+  $('soonest').classList.toggle('soonest-value',!!next);
+  $('soonest').textContent=next?`${next.m.name} · ${fmt(next.end)}`:'–';
  $('updated').textContent=fmt(today());
  if(!meds.length){$('list').innerHTML='<div class="empty">Noch keine Medikamente eingetragen. Füge unten dein erstes Medikament hinzu.</div>';return;}
  $('list').innerHTML=sorted.map(({m,days,end,color})=>{
@@ -119,7 +121,7 @@ function render(){
   const status=days===0?'Vorrat aufgebraucht':days===1?'Reicht voraussichtlich noch heute':`Reicht noch ca. ${days} ${days===1?'Tag':'Tage'}`;
   const colorLabel={green:'Ausreichend',orange:'Bald nachbestellen',red:'Kritisch'}[color];
   return `<article class="card ${color}">
-   <div class="medhead"><div><div class="medname">${esc(m.name)}</div><div class="sub">${esc(m.times)} × ${esc(m.perDose)} Stück täglich</div></div><div class="remaining">${Number(m.stock).toLocaleString('de-DE',{maximumFractionDigits:2})}<small> Stück</small></div></div>
+   <div class="medhead"><div><div class="medname">${esc(m.name)}</div><div class="sub">${esc(m.times)} × ${esc(m.perDose)} Stück täglich</div>${m.lastPurchaseDate&&Number(m.lastPurchaseQty)>0?`<div class="sub">Nachgekauft am ${fmt(parseDate(m.lastPurchaseDate))} mit ${Number(m.lastPurchaseQty).toLocaleString('de-DE')} Stück</div>`:''}</div><div class="remaining">${Number(m.stock).toLocaleString('de-DE',{maximumFractionDigits:2})}<small> Stück</small></div></div>
    <div class="statusline"><i class="lamp"></i>${colorLabel} · ${status}</div>
    <div class="bar ${color}"><i style="width:${pct}%"></i></div>
    <div class="details">
@@ -149,7 +151,7 @@ function editMed(id){const m=meds.find(x=>x.id===id);if(!m)return;$('medId').val
 function deleteMed(id){const m=meds.find(x=>x.id===id);if(m&&confirm(`„${m.name}“ wirklich löschen?`)){meds=meds.filter(x=>x.id!==id);save();render();}}
 function openPurchase(id){purchaseId=id;const m=meds.find(x=>x.id===id);$('purchaseName').textContent=m?m.name:'';$('purchaseQty').value='';$('purchaseDialog').showModal();$('purchaseQty').focus();}
 $('purchaseCancel').onclick=()=>$('purchaseDialog').close();
-$('purchaseSave').onclick=()=>{const qty=Number($('purchaseQty').value),m=meds.find(x=>x.id===purchaseId);if(!m||!Number.isInteger(qty)||qty<1){alert('Bitte eine ganze Stückzahl größer 0 eingeben.');return;}m.stock=Number(m.stock)+qty;m.initialStock=Math.max(Number(m.initialStock)||0,m.stock);m.lastDeducted=iso(today());save();$('purchaseDialog').close();render();};
+$('purchaseSave').onclick=()=>{const qty=Number($('purchaseQty').value),m=meds.find(x=>x.id===purchaseId);if(!m||!Number.isInteger(qty)||qty<1){alert('Bitte eine ganze Stückzahl größer 0 eingeben.');return;}m.stock=Number(m.stock)+qty;m.initialStock=Math.max(Number(m.initialStock)||0,m.stock);m.lastPurchaseDate=iso(today());m.lastPurchaseQty=qty;m.lastDeducted=iso(today());save();$('purchaseDialog').close();render();};
 $('addBtn').onclick=()=>{$('name').focus();$('formTitle').scrollIntoView({behavior:'smooth'});};
 $('cancelEdit').onclick=resetForm;
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,meds},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='medikamenten-backup.json';a.click();URL.revokeObjectURL(a.href);};

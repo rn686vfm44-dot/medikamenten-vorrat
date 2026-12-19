@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Med-Vorrat">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Medikamenten-Vorrat</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--panel2:#1c2940;--text:#f3f6fb;--muted:#a9b5c8;--accent:#78d6b2;--green:#57d69a;--orange:#ffc66d;--red:#ff8585;--line:#2c3a50}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a2b 0,#0b1220 360px);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:0 auto}.top{padding:24px 2px 18px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.top h1{font-size:30px;line-height:1.1;margin:8px 0}.top p{color:var(--muted);margin:8px 0 0;line-height:1.45}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 18px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.tile strong{display:block;font-size:25px}.tile span{color:var(--muted);font-size:12px}
+h2{font-size:18px;margin:22px 0 12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}.medhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.medname{font-size:18px;font-weight:750}.sub{color:var(--muted);font-size:13px;margin-top:5px}.remaining{font-size:25px;font-weight:800;white-space:nowrap}.remaining small{font-size:12px;color:var(--muted);font-weight:500}
+.statusline{display:flex;align-items:center;gap:8px;margin-top:13px;font-size:13px;font-weight:700}.lamp{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}.green .lamp{background:var(--green);box-shadow:0 0 10px #57d69a66}.orange .lamp{background:var(--orange);box-shadow:0 0 10px #ffc66d66}.red .lamp{background:var(--red);box-shadow:0 0 10px #ff858566}.green .statusline{color:var(--green)}.orange .statusline{color:var(--orange)}.red .statusline{color:var(--red)}
+.bar{height:7px;background:#29364b;border-radius:20px;overflow:hidden;margin:12px 0 9px}.bar>i{display:block;height:100%;border-radius:20px}.bar.green>i{background:var(--green)}.bar.orange>i{background:var(--orange)}.bar.red>i{background:var(--red)}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detail{background:var(--panel2);border-radius:10px;padding:9px 10px}.detail span{display:block;color:var(--muted);font-size:11px}.detail b{display:block;font-size:14px;margin-top:3px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;font-size:14px;background:var(--accent);color:#092016}.btn.secondary{background:#2b3a51;color:var(--text)}.btn.danger{background:#4b2932;color:#ffd9dc}.btn.small{padding:9px 11px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:11px}label{display:block;color:var(--muted);font-size:12px;font-weight:650}input{display:block;width:100%;margin-top:6px;border:1px solid #3a4960;background:#0d1726;color:var(--text);border-radius:10px;padding:12px;font:inherit;min-width:0}input:focus{outline:2px solid var(--accent);border-color:transparent}.wide{grid-column:1/-1}.hint{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0}
+.empty{text-align:center;color:var(--muted);padding:24px 10px;border:1px dashed var(--line);border-radius:16px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.toolbar .btn{flex:1}
+.legend{display:flex;flex-wrap:wrap;gap:12px;background:#111c2c;border:1px solid var(--line);padding:12px;border-radius:13px;color:var(--muted);font-size:12px}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+footer{color:var(--muted);font-size:11px;line-height:1.5;margin:24px 2px 8px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(92vw,520px);padding:20px}dialog::backdrop{background:#0009}dialog h2{margin-top:0}.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+@media(min-width:600px){.summary{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="eyebrow">Dein persönlicher Überblick</div>
+<h1>Medikamenten-Vorrat</h1>
+<p>Sieh auf einen Blick, wie lange deine Packungen reichen und wann du Nachschub brauchst.</p>
+</header>
+<section class="summary" aria-label="Übersicht">
+<div class="tile"><strong id="count">0</strong><span>Medikamente</span></div>
+<div class="tile"><strong id="critical">0</strong><span>Vorrat kritisch (rot)</span></div>
+<div class="tile"><strong id="soonest">–</strong><span>Nächster Engpass</span></div>
+<div class="tile"><strong id="updated">–</strong><span>Heute aktualisiert</span></div>
+</section>
+<div class="legend" aria-label="Ampelsystem">
+<span><i style="background:var(--green)"></i> Grün: mehr als Warnschwelle</span>
+<span><i style="background:var(--orange)"></i> Orange: innerhalb der Warnschwelle</span>
+<span><i style="background:var(--red)"></i> Rot: 3 Tage oder weniger / aufgebraucht</span>
+</div>
+<div class="toolbar">
+<button class="btn" id="addBtn">＋ Medikament hinzufügen</button>
+<button class="btn secondary" id="exportBtn">Backup exportieren</button>
+<button class="btn secondary" id="importBtn">Backup importieren</button>
+<input id="importFile" type="file" accept="application/json" hidden>
+</div>
+<h2>Deine Medikamente</h2>
+<div id="list"></div>
+<h2 id="formTitle">Neues Medikament</h2>
+<section class="card">
+<form id="medForm">
+<input type="hidden" id="medId">
+<label class="wide">Name des Medikaments
+<input id="name" required maxlength="70" placeholder="z. B. Medikament A"></label>
+<label>Aktueller Vorrat (Stück)
+<input id="stock" type="number" min="0" step="1" required inputmode="numeric" placeholder="z. B. 30"></label>
+<label>Einnahmen pro Tag
+<input id="times" type="number" min="0.01" max="100" step="0.01" required inputmode="decimal" placeholder="z. B. 2"></label>
+<label>Stück je Einnahme
+<input id="perDose" type="number" min="0.01" max="100" step="0.01" value="1" required inputmode="decimal"></label>
+<label>Warnschwelle (Tage)
+<input id="warning" type="number" min="0" max="365" step="1" value="7" required inputmode="numeric"></label>
+<div class="wide"><button class="btn" type="submit" id="saveBtn">Medikament speichern</button> <button class="btn secondary" type="button" id="cancelEdit" hidden>Abbrechen</button></div>
+</form>
+<p class="hint">„Einnahmen pro Tag“ × „Stück je Einnahme“ ergibt den täglichen Verbrauch. Beispiel: 2 Einnahmen × 1 Tablette = 2 Tabletten pro Tag. Die Warnschwelle steuert den Wechsel von Grün zu Orange; Rot beginnt automatisch bei 3 Tagen Restvorrat.</p>
+</section>
+<footer>
+Die Daten werden nur in diesem Browser auf diesem iPhone gespeichert. Beim Löschen der Website-Daten oder Wechsel des Browsers können sie verloren gehen. Exportiere regelmäßig ein Backup. Die Berechnung aktualisiert den Bestand beim Öffnen anhand der vergangenen Kalendertage; sie läuft nicht als Hintergrundprozess. Diese App ist eine Vorratsübersicht, keine Einnahme-Erinnerung und keine medizinische Dosierungsempfehlung. Prüfe Dosierung und Packungsbestand immer selbst.
+</footer>
+</main>
+<dialog id="purchaseDialog">
+<h2>Nachgekaufte Menge hinzufügen</h2>
+<p id="purchaseName" class="sub"></p>
+<label>Neu gekaufte Stückzahl<input id="purchaseQty" type="number" min="1" step="1" inputmode="numeric" placeholder="z. B. 50"></label>
+<div class="dialog-actions"><button class="btn secondary" id="purchaseCancel">Abbrechen</button><button class="btn" id="purchaseSave">Zum Vorrat addieren</button></div>
+</dialog>
+<script>
+const KEY='med-vorrat-v1';
+let meds=[], purchaseId=null;
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const daysBetween=(a,b)=>Math.round((b-a)/86400000);
+const fmt=d=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function load(){try{meds=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(meds))meds=[];}catch{meds=[];}}
+function save(){localStorage.setItem(KEY,JSON.stringify(meds));}
+function sync(m){
+ const now=iso(today()), last=m.lastDeducted||now, elapsed=Math.max(0,daysBetween(parseDate(last),parseDate(now)));
+ if(elapsed>0){m.stock=Math.max(0,Number(m.stock)-elapsed*Number(m.perDay));m.lastDeducted=now;}
+}
+function calc(m){
+ const rate=Number(m.perDay), days=rate>0?Math.ceil(Number(m.stock)/rate):Infinity;
+ const end=Number.isFinite(days)?new Date(today().getTime()+Math.max(0,days-1)*86400000):null;
+ const color=days<=3?'red':days<=Number(m.warning)?'orange':'green';
+ return {days,end,color};
+}
+function render(){
+ meds.forEach(sync);save();
+ $('count').textContent=meds.length;
+ $('critical').textContent=meds.filter(m=>calc(m).color==='red').length;
+ const sorted=meds.map(m=>({m,...calc(m)})).sort((a,b)=>a.days-b.days);
+ $('soonest').textContent=sorted.length&&Number.isFinite(sorted[0].days)?(sorted[0].days===0?'Heute':`${sorted[0].days} T.`):'–';
+ $('updated').textContent=fmt(today());
+ if(!meds.length){$('list').innerHTML='<div class="empty">Noch keine Medikamente eingetragen. Füge unten dein erstes Medikament hinzu.</div>';return;}
+ $('list').innerHTML=sorted.map(({m,days,end,color})=>{
+  const initial=Math.max(Number(m.initialStock)||Number(m.stock),1);
+  const pct=Math.max(0,Math.min(100,Number(m.stock)/initial*100));
+  const status=days===0?'Vorrat aufgebraucht':days===1?'Reicht voraussichtlich noch heute':`Reicht noch ca. ${days} ${days===1?'Tag':'Tage'}`;
+  const colorLabel={green:'Ausreichend',orange:'Bald nachbestellen',red:'Kritisch'}[color];
+  return `<article class="card ${color}">
+   <div class="medhead"><div><div class="medname">${esc(m.name)}</div><div class="sub">${esc(m.times)} × ${esc(m.perDose)} Stück täglich</div></div><div class="remaining">${Number(m.stock).toLocaleString('de-DE',{maximumFractionDigits:2})}<small> Stück</small></div></div>
+   <div class="statusline"><i class="lamp"></i>${colorLabel} · ${status}</div>
+   <div class="bar ${color}"><i style="width:${pct}%"></i></div>
+   <div class="details">
+    <div class="detail"><span>Vorrat reicht bis</span><b>${end?fmt(end):'Keine Verbrauchsrate'}</b></div>
+    <div class="detail"><span>Verbrauch pro Tag</span><b>${Number(m.perDay).toLocaleString('de-DE')} Stück</b></div>
+    <div class="detail"><span>Warnschwelle</span><b>${esc(m.warning)} Tage</b></div>
+    <div class="detail"><span>Ampel</span><b>${colorLabel}</b></div>
+   </div>
+   <div class="actions">
+    <button class="btn small" onclick="openPurchase('${m.id}')">＋ Nachkauf addieren</button>
+    <button class="btn secondary small" onclick="editMed('${m.id}')">Bearbeiten</button>
+    <button class="btn danger small" onclick="deleteMed('${m.id}')">Löschen</button>
+   </div></article>`;
+ }).join('');
+}
+function resetForm(){$('medForm').reset();$('medId').value='';$('perDose').value='1';$('warning').value='7';$('formTitle').textContent='Neues Medikament';$('saveBtn').textContent='Medikament speichern';$('cancelEdit').hidden=true;}
+$('medForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const id=$('medId').value,name=$('name').value.trim(),stock=Number($('stock').value),times=Number($('times').value),perDose=Number($('perDose').value),warning=Number($('warning').value);
+ if(!name||stock<0||times<=0||perDose<=0||warning<0)return;
+ const existing=meds.find(m=>m.id===id);
+ const item={id:id||crypto.randomUUID(),name,stock,times,perDose,perDay:times*perDose,warning,lastDeducted:iso(today()),initialStock:Math.max(stock,1)};
+ if(existing)Object.assign(existing,item);else meds.push(item);
+ save();resetForm();render();
+});
+function editMed(id){const m=meds.find(x=>x.id===id);if(!m)return;$('medId').value=m.id;$('name').value=m.name;$('stock').value=m.stock;$('times').value=m.times;$('perDose').value=m.perDose;$('warning').value=m.warning;$('formTitle').textContent='Medikament bearbeiten';$('saveBtn').textContent='Änderungen speichern';$('cancelEdit').hidden=false;$('formTitle').scrollIntoView({behavior:'smooth',block:'start'});}
+function deleteMed(id){const m=meds.find(x=>x.id===id);if(m&&confirm(`„${m.name}“ wirklich löschen?`)){meds=meds.filter(x=>x.id!==id);save();render();}}
+function openPurchase(id){purchaseId=id;const m=meds.find(x=>x.id===id);$('purchaseName').textContent=m?m.name:'';$('purchaseQty').value='';$('purchaseDialog').showModal();$('purchaseQty').focus();}
+$('purchaseCancel').onclick=()=>$('purchaseDialog').close();
+$('purchaseSave').onclick=()=>{const qty=Number($('purchaseQty').value),m=meds.find(x=>x.id===purchaseId);if(!m||!Number.isInteger(qty)||qty<1){alert('Bitte eine ganze Stückzahl größer 0 eingeben.');return;}m.stock=Number(m.stock)+qty;m.initialStock=Math.max(Number(m.initialStock)||0,m.stock);m.lastDeducted=iso(today());save();$('purchaseDialog').close();render();};
+$('addBtn').onclick=()=>{$('name').focus();$('formTitle').scrollIntoView({behavior:'smooth'});};
+$('cancelEdit').onclick=resetForm;
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,meds},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='medikamenten-backup.json';a.click();URL.revokeObjectURL(a.href);};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.meds)||!confirm('Backup importieren und die aktuelle Liste ersetzen?'))return;meds=data.meds;save();render();}catch{alert('Die Datei ist kein gültiges Medikamenten-Backup.');}e.target.value='';};
+load();render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+}
+</script>
+</body></html>
